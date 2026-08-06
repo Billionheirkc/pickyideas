@@ -1,0 +1,92 @@
+html, body {
+  margin: 0;
+  padding: 0;
+  background: #0e0e0e;
+}
+a {
+  color: #38b6ff;
+  text-decoration: none;
+}
+a:hover {
+  color: #7fd1ff;
+}
+input {
+  outline: none;
+}
+* {
+  -webkit-tap-highlight-color: transparent;
+  box-sizing: border-box;
+}
+
+@keyframes foilSweep {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 200% 50%; }
+}
+@keyframes boxDrop {
+  0% { transform: translateY(-320px); }
+  55% { transform: translateY(0); }
+  70% { transform: translateY(-22px); }
+  85% { transform: translateY(0); }
+  93% { transform: translateY(-7px); }
+  100% { transform: translateY(0); }
+}
+@keyframes wiggle {
+  0%, 100% { transform: rotate(0); }
+  20% { transform: rotate(-4deg); }
+  40% { transform: rotate(4deg); }
+  60% { transform: rotate(-3deg); }
+  80% { transform: rotate(3deg); }
+}
+@keyframes boxOpen {
+  0% { transform: scale(1); opacity: 1; }
+  30% { transform: scale(1.12) rotate(-2deg); opacity: 1; }
+  100% { transform: translateY(95px) scale(.65); opacity: 0; }
+}
+@keyframes cardRise {
+  0% { transform: translateY(150px) scale(.45); opacity: 0; }
+  55% { transform: translateY(-16px) scale(1.04); opacity: 1; }
+  80% { transform: translateY(6px) scale(.99); }
+  100% { transform: translateY(0) scale(1); opacity: 1; }
+}
+@keyframes flashBurst {
+  0% { opacity: .95; transform: scale(.2); }
+  100% { opacity: 0; transform: scale(2.6); }
+}
+@keyframes particleFly {
+  0% { transform: translate(0,0) rotate(0); opacity: 1; }
+  100% { transform: translate(var(--tx),var(--ty)) rotate(var(--rot)); opacity: 0; }
+}
+@keyframes stampIn {
+  0% { transform: scale(2.6) rotate(-18deg); opacity: 0; }
+  55% { transform: scale(.92) rotate(-8deg); opacity: 1; }
+  75% { transform: scale(1.06) rotate(-8deg); }
+  100% { transform: scale(1) rotate(-8deg); opacity: 1; }
+}
+@keyframes plusPop {
+  0% { transform: translateY(0); opacity: 0; }
+  25% { opacity: 1; }
+  100% { transform: translateY(-48px); opacity: 0; }
+}
+@keyframes glowPulse {
+  0%, 100% { opacity: .55; }
+  50% { opacity: .9; }
+}
+@keyframes shimmerSweep {
+  0% { transform: translateX(-130%) skewX(-18deg); }
+  100% { transform: translateX(230%) skewX(-18deg); }
+}
+@keyframes holoShift {
+  0% { filter: hue-rotate(0deg); }
+  100% { filter: hue-rotate(360deg); }
+}
+@keyframes fadeUp {
+  0% { opacity: 0; transform: translateY(14px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
