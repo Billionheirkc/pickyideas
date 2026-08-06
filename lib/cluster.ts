@@ -41,7 +41,7 @@ export async function clusterAndTag(items: RawItem[], niche: string): Promise<Cl
   if (items.length === 0) return [];
 
   const anthropic = getClient();
-  if (!anthropic) return fallbackCluster(items);
+  if (!anthropic) return fallbackCluster(items, "ANTHROPIC_API_KEY not set");
 
   const listing = items
     .slice(0, 120)
@@ -73,12 +73,16 @@ Every input index (0 to ${items.length - 1 < 119 ? items.length - 1 : 119}) must
       { timeout: 20_000 }
     );
     const textBlock = response.content.find((b) => b.type === "text");
-    if (!textBlock || textBlock.type !== "text") return fallbackCluster(items);
+    if (!textBlock || textBlock.type !== "text") {
+      return fallbackCluster(items, "Claude response had no text block");
+    }
 
     const parsed = extractJson(textBlock.text) as {
       clusters?: { question?: string; pillar?: string; angle?: string; memberIndices?: number[] }[];
     };
-    if (!Array.isArray(parsed?.clusters) || parsed.clusters.length === 0) return fallbackCluster(items);
+    if (!Array.isArray(parsed?.clusters) || parsed.clusters.length === 0) {
+      return fallbackCluster(items, "parsed JSON had no clusters array");
+    }
 
     const out: ClusteredQuestion[] = [];
     for (const c of parsed.clusters) {
@@ -97,9 +101,12 @@ Every input index (0 to ${items.length - 1 < 119 ? items.length - 1 : 119}) must
         mostRecentAt: Math.max(...members.map((m) => m.createdAt)),
       });
     }
-    return out.length > 0 ? out : fallbackCluster(items);
-  } catch {
-    return fallbackCluster(items);
+    if (out.length === 0) return fallbackCluster(items, "no cluster in the response had valid members");
+
+    console.log(`[cluster] niche="${niche}" -> ${items.length} raw items clustered into ${out.length} clusters via Claude`);
+    return out;
+  } catch (err) {
+    return fallbackCluster(items, err instanceof Error ? `Claude call threw: ${err.message}` : "Claude call threw");
   }
 }
 
@@ -111,7 +118,12 @@ function deriveClusterLabel(question: string): string {
   return words.slice(0, 2).map((w) => w[0].toUpperCase() + w.slice(1)).join(" ") || "General";
 }
 
-function fallbackCluster(items: RawItem[]): ClusteredQuestion[] {
+function fallbackCluster(items: RawItem[], reason: string): ClusteredQuestion[] {
+  console.warn(
+    `[cluster] falling back to unclustered (1 cluster per raw item, memberCount always 1) — ${reason}. ` +
+      `This means every card in the drop will be common: rare/chase require memberCount/engagement signal ` +
+      `that only real clustering produces.`
+  );
   return items.slice(0, 20).map((it) => ({
     question: it.text.endsWith("?") ? it.text : `${it.text}?`,
     cluster: deriveClusterLabel(it.text),

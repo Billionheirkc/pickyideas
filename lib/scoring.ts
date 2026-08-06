@@ -34,35 +34,55 @@ function scoreCluster(c: ClusteredQuestion): number {
   return engagementNorm * 2 + recencyBoost(c.mostRecentAt) * 3 + clusterSizeNorm;
 }
 
+// Absolute floors a cluster must clear before it's even eligible to be
+// ranked for rare/chase. Percentile-only ranking (the old approach) breaks
+// down when the whole pool is weak — e.g. a Reddit-fetch failure leaving
+// only Google autocomplete suggestions, which always carry 0 score/0
+// comments — because "top 25% of a field that's uniformly zero" still
+// promotes something. These floors mean a 0-engagement, asked-once cluster
+// can never be anything but common, no matter how it ranks.
+const MIN_RARE_ENGAGEMENT = 15; // totalScore + totalComments*1.5
+const MIN_CHASE_ENGAGEMENT = 100;
+const MIN_CHASE_MEMBERS = 3; // chase requires real demonstrated repeat demand
+
+function rawEngagement(c: ClusteredQuestion): number {
+  return c.totalScore + c.totalComments * 1.5;
+}
+
+function isActiveRecently(c: ClusteredQuestion): boolean {
+  return Date.now() - c.mostRecentAt <= 30 * 86400000;
+}
+
 /**
  * Scores each cluster on engagement + recency + cluster size, then assigns
- * rarity by percentile: rare = top ~25% (and active in the last 30 days),
- * chase = top ~8%, capped at roughly 1-in-12 of the drop so a single pull
- * never lands more than one chase.
+ * rarity: a cluster must first clear an absolute engagement floor (see
+ * MIN_RARE_ENGAGEMENT / MIN_CHASE_ENGAGEMENT above) to even be eligible;
+ * only among clusters that clear it do we take the top ~25% (rare) / top
+ * ~8% capped at roughly 1-in-12 of the drop (chase). Everything else,
+ * including every cluster that didn't clear a floor, stays common.
  */
 export function scoreAndAssignRarity(clusters: ClusteredQuestion[]): ScoredCluster[] {
-  const scored: ScoredCluster[] = clusters
-    .map((c) => ({ ...c, compositeScore: scoreCluster(c), rarity: "common" as Rarity }))
-    .sort((a, b) => b.compositeScore - a.compositeScore);
-
+  const scored: ScoredCluster[] = clusters.map((c) => ({ ...c, compositeScore: scoreCluster(c), rarity: "common" as Rarity }));
   const n = scored.length;
   if (n === 0) return scored;
 
+  const chaseEligible = scored
+    .filter((c) => rawEngagement(c) >= MIN_CHASE_ENGAGEMENT && c.memberCount >= MIN_CHASE_MEMBERS && isActiveRecently(c))
+    .sort((a, b) => b.compositeScore - a.compositeScore);
   const chaseCap = Math.max(1, Math.floor(n / 12));
-  const chaseCount = Math.min(chaseCap, Math.max(0, Math.round(n * 0.08)));
-  const rareCount = Math.max(0, Math.round(n * 0.25));
+  const chaseCount = Math.min(chaseCap, Math.round(n * 0.08), chaseEligible.length);
+  for (const c of chaseEligible.slice(0, chaseCount)) c.rarity = "chase";
 
-  for (let i = 0; i < n; i++) {
-    const c = scored[i];
-    const activeRecently = Date.now() - c.mostRecentAt <= 30 * 86400000;
-    if (i < chaseCount && c.memberCount >= 2) {
-      c.rarity = "chase";
-    } else if (i < chaseCount + rareCount && activeRecently) {
-      c.rarity = "rare";
-    } else {
-      c.rarity = "common";
-    }
-  }
+  const rareEligible = scored
+    .filter((c) => c.rarity !== "chase" && rawEngagement(c) >= MIN_RARE_ENGAGEMENT && isActiveRecently(c))
+    .sort((a, b) => b.compositeScore - a.compositeScore);
+  const rareCount = Math.min(Math.round(n * 0.25), rareEligible.length);
+  for (const c of rareEligible.slice(0, rareCount)) c.rarity = "rare";
+
+  console.log(
+    `[scoring] ${n} clusters -> ${chaseCount} chase, ${rareCount} rare, ${n - chaseCount - rareCount} common ` +
+      `(chase-eligible=${chaseEligible.length}, rare-eligible=${rareEligible.length})`
+  );
 
   return scored;
 }

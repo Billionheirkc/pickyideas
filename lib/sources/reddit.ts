@@ -20,11 +20,26 @@ function looksLikeQuestion(title: string): boolean {
 
 async function fetchOne(query: string): Promise<RawItem[]> {
   const url = `https://www.reddit.com/search.json?q=${encodeURIComponent(query)}&sort=relevance&limit=25&t=year`;
-  const res = await fetchWithTimeout(url, { headers: { "User-Agent": UA }, next: { revalidate: 0 } });
-  if (!res.ok) return [];
-  const data = await res.json().catch(() => null);
+  let res: Response;
+  try {
+    res = await fetchWithTimeout(url, { headers: { "User-Agent": UA }, next: { revalidate: 0 } });
+  } catch (err) {
+    console.error(`[reddit] fetch threw for query "${query}":`, err instanceof Error ? err.message : err);
+    return [];
+  }
+  if (!res.ok) {
+    console.error(`[reddit] non-OK response for query "${query}": ${res.status} ${res.statusText}`);
+    return [];
+  }
+  const data = await res.json().catch((err) => {
+    console.error(`[reddit] JSON parse failed for query "${query}":`, err instanceof Error ? err.message : err);
+    return null;
+  });
   const children = data?.data?.children;
-  if (!Array.isArray(children)) return [];
+  if (!Array.isArray(children)) {
+    console.error(`[reddit] unexpected response shape for query "${query}"`);
+    return [];
+  }
   const items: RawItem[] = [];
   for (const child of children) {
     const d = child?.data;
@@ -47,8 +62,11 @@ export async function fetchRedditQuestions(niche: string): Promise<RawItem[]> {
   queries.push(niche);
   const results = await Promise.allSettled(queries.map(fetchOne));
   const out: RawItem[] = [];
+  let failedQueries = 0;
   for (const r of results) {
     if (r.status === "fulfilled") out.push(...r.value);
+    else failedQueries++;
   }
+  console.log(`[reddit] niche="${niche}" -> ${out.length} items from ${queries.length} queries (${failedQueries} rejected)`);
   return out;
 }

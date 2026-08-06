@@ -15,9 +15,22 @@ function questionHash(q: string): string {
   return q.trim().toLowerCase().replace(/\s+/g, " ");
 }
 
+function tally(cards: Card[]): { bySource: Record<string, number>; byRarity: Record<string, number> } {
+  const bySource: Record<string, number> = {};
+  const byRarity: Record<string, number> = {};
+  for (const c of cards) {
+    byRarity[c.rarity] = (byRarity[c.rarity] ?? 0) + 1;
+    for (const s of c.sources) bySource[s] = (bySource[s] ?? 0) + 1;
+  }
+  return { bySource, byRarity };
+}
+
 async function buildPool(niche: string): Promise<Card[]> {
   const cached = getCachedDrop(niche);
-  if (cached && cached.length >= POOL_SIZE) return cached;
+  if (cached && cached.length >= POOL_SIZE) {
+    console.log(`[pull] niche="${niche}" -> serving ${cached.length} cards from cache`, tally(cached));
+    return cached;
+  }
 
   const [reddit, google, youtube] = await Promise.allSettled([
     fetchRedditQuestions(niche),
@@ -25,19 +38,28 @@ async function buildPool(niche: string): Promise<Card[]> {
     fetchYouTubeQuestions(niche),
   ]);
 
-  const raw = [
-    ...(reddit.status === "fulfilled" ? reddit.value : []),
-    ...(google.status === "fulfilled" ? google.value : []),
-    ...(youtube.status === "fulfilled" ? youtube.value : []),
-  ];
+  const redditItems = reddit.status === "fulfilled" ? reddit.value : [];
+  const googleItems = google.status === "fulfilled" ? google.value : [];
+  const youtubeItems = youtube.status === "fulfilled" ? youtube.value : [];
+  if (reddit.status === "rejected") console.error("[pull] reddit source rejected:", reddit.reason);
+  if (google.status === "rejected") console.error("[pull] google source rejected:", google.reason);
+  if (youtube.status === "rejected") console.error("[pull] youtube source rejected:", youtube.reason);
+
+  const raw = [...redditItems, ...googleItems, ...youtubeItems];
+  console.log(
+    `[pull] niche="${niche}" raw pool: reddit=${redditItems.length} google=${googleItems.length} youtube=${youtubeItems.length} total=${raw.length}`
+  );
 
   if (raw.length === 0) {
+    console.error(`[pull] niche="${niche}" -> every source returned zero items`);
     return [];
   }
 
   const clustered = await clusterAndTag(raw, niche);
   const scored = scoreAndAssignRarity(clustered);
   const pool = toCards(scored, niche, 1, Math.min(POOL_SIZE, scored.length));
+
+  console.log(`[pull] niche="${niche}" -> built pool of ${pool.length} cards`, tally(pool));
 
   if (pool.length > 0) setCachedDrop(niche, pool);
   return pool;
@@ -69,12 +91,14 @@ export async function POST(req: NextRequest) {
     if (fresh.length === 0) {
       // Every source failed, or duplicate-protection exhausted the pool —
       // surface the in-theme error rather than pretending with fake cards.
+      console.error(`[pull] niche="${niche}" -> no fresh cards after exclusion, returning error`);
       return NextResponse.json({ error: "This drop got lost in shipping. Pull again." }, { status: 502 });
     }
 
     const cards = fresh.slice(0, DROP_SIZE);
-    return NextResponse.json({ cards });
-  } catch {
+    return NextResponse.json({ cards, meta: tally(cards) });
+  } catch (err) {
+    console.error(`[pull] niche="${niche}" -> unhandled error:`, err);
     return NextResponse.json({ error: "This drop got lost in shipping. Pull again." }, { status: 502 });
   }
 }
