@@ -61,8 +61,12 @@ export default function Detail({
         </div>
 
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-          <StatTile value={String(card.eng)} label="engagements" />
-          <StatTile value={String(card.com)} label="comments" />
+          {card.hasStats && (
+            <>
+              <StatTile value={String(card.eng)} label="engagements" />
+              <StatTile value={String(card.com)} label="comments" />
+            </>
+          )}
           <StatTile value={`~${card.asked}×`} label="asked this month" />
           <div style={{ background: "#202020", border: "1px solid #2e2e2e", borderRadius: 14, padding: 14 }}>
             <div style={{ fontSize: 16, fontWeight: 700, color: "#fff", marginTop: 3 }}>{card.angle}</div>

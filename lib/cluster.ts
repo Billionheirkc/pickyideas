@@ -89,8 +89,16 @@ Every input index (0 to ${items.length - 1 < 119 ? items.length - 1 : 119}) must
       if (!c.question || !Array.isArray(c.memberIndices) || c.memberIndices.length === 0) continue;
       const members = c.memberIndices.map((i) => items[i]).filter((x): x is RawItem => Boolean(x));
       if (members.length === 0) continue;
+      // Google autocomplete has no real content behind it beyond the literal
+      // suggestion string — if every member of this cluster is Search-only,
+      // use the raw suggestion verbatim instead of Claude's rewritten
+      // "clean question form" (which can stitch/invent phrasing that was
+      // never actually suggested). Clusters with any Reddit/YouTube member
+      // keep the rewritten canonical question as before.
+      const isSearchOnly = members.every((m) => m.source === "Search");
+      const question = isSearchOnly ? pickRawText(members) : c.question.trim();
       out.push({
-        question: c.question.trim(),
+        question,
         cluster: deriveClusterLabel(c.question),
         pillar: PILLARS.includes(c.pillar as Pillar) ? (c.pillar as Pillar) : "Educate",
         angle: ANGLES.includes(c.angle as Angle) ? (c.angle as Angle) : "Tutorial",
@@ -110,6 +118,12 @@ Every input index (0 to ${items.length - 1 < 119 ? items.length - 1 : 119}) must
   }
 }
 
+// Picks the most informative raw string verbatim (longest — usually the
+// most complete autocomplete suggestion) rather than synthesizing one.
+function pickRawText(members: RawItem[]): string {
+  return members.reduce((longest, m) => (m.text.length > longest.length ? m.text : longest), members[0].text);
+}
+
 function deriveClusterLabel(question: string): string {
   const words = question
     .replace(/[?.!]/g, "")
@@ -125,7 +139,10 @@ function fallbackCluster(items: RawItem[], reason: string): ClusteredQuestion[] 
       `that only real clustering produces.`
   );
   return items.slice(0, 20).map((it) => ({
-    question: it.text.endsWith("?") ? it.text : `${it.text}?`,
+    // Search items are shown exactly as the autocomplete API returned them —
+    // no invented punctuation. Reddit/YouTube titles get a "?" only if
+    // they're clearly a question missing its mark.
+    question: it.source === "Search" ? it.text : it.text.endsWith("?") ? it.text : `${it.text}?`,
     cluster: deriveClusterLabel(it.text),
     pillar: "Educate" as Pillar,
     angle: "Tutorial" as Angle,

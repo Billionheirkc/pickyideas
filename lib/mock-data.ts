@@ -2,7 +2,7 @@ import type { Card } from "./types";
 
 // PICKY Ideas — mock data (niche: "digital products for beginners")
 // 12 cards: 8 common, 3 rare, 1 chase. The "Pricing" cluster has 5 cards → saving all 5 fires SERIES UNLOCKED.
-export const CARDS: Card[] = [
+const RAW_CARDS: Omit<Card, "hasStats">[] = [
   { id: 1, q: "How do I price my first digital product without underselling?", rarity: "common", cluster: "Pricing", pillar: "Educate", angle: "Tutorial", eng: 412, com: 187, rec: "asked 6 days ago", asked: 34, sources: ["Reddit", "Google"], script: { hook: "You're not underpricing. You're under-believing.", pts: ["Anchor to the outcome, not your hours", "The $27 floor rule for first products", "Raise it 20% and watch what happens"], cta: "Drop your price in the comments — I'll tell you if it's too low." } },
   { id: 2, q: "Is $9 too cheap? What price makes people take a product seriously?", rarity: "common", cluster: "Pricing", pillar: "Sell", angle: "Hot Take", eng: 268, com: 94, rec: "asked 3 days ago", asked: 21, sources: ["Reddit", "YouTube"], script: { hook: "$9 doesn't say affordable. It says disposable.", pts: ["What a price signals before anyone reads the page", "The seriousness threshold sits at $19–$49", "The one case where cheap actually works"], cta: "Comment your price. Brutal feedback only." } },
   { id: 3, q: "Should I launch with a discount or hold my price?", rarity: "rare", cluster: "Pricing", pillar: "Sell", angle: "Hot Take", eng: 531, com: 203, rec: "asked yesterday", asked: 18, sources: ["Reddit", "Google"], script: { hook: "Launch discounts train people to never pay full price.", pts: ["Why early-bird bonuses beat percent-off", "Scarcity that isn't fake", "The one time a discount is actually smart"], cta: "Save this for your launch week." } },
@@ -16,6 +16,9 @@ export const CARDS: Card[] = [
   { id: 11, q: "What makes someone pay $19 for a PDF when free info exists?", rarity: "rare", cluster: "Sales Psychology", pillar: "Sell", angle: "Myth-Bust", eng: 512, com: 189, rec: "asked yesterday", asked: 31, sources: ["Reddit", "Google"], script: { hook: "Nobody buys information. They buy organization.", pts: ["Free is scattered, paid is sequenced", "You're selling time back, not pages", "Proof beats promises on the sales page"], cta: "Save this before you write your product page." } },
   { id: 12, q: "How long should a mini-course be before it feels worth paying for?", rarity: "common", cluster: "Product", pillar: "Educate", angle: "Tutorial", eng: 176, com: 54, rec: "asked 1 week ago", asked: 11, sources: ["YouTube"], script: { hook: "Your course is too long. Yes, yours.", pts: ["Outcomes per minute is the real metric", "The 45-minute sweet spot", "Cut modules, add wins"], cta: "Comment 'outline' and I'll share my template." } },
 ];
+
+// All mock cards carry real illustrative engagement numbers.
+export const CARDS: Card[] = RAW_CARDS.map((c) => ({ ...c, hasStats: true }));
 
 // Order the deck is dealt in (chase lands 8th so a full run builds to it)
 export const DECK_ORDER = [1, 6, 2, 8, 10, 3, 9, 5, 7, 11, 4, 12];

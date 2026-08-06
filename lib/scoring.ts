@@ -98,20 +98,27 @@ function shuffle<T>(arr: T[]): T[] {
 
 export function toCards(scored: ScoredCluster[], niche: string, idOffset: number, count: number): Card[] {
   const picked = shuffle(scored).slice(0, count);
-  return picked.map((c, i) => ({
-    id: idOffset + i,
-    q: c.question,
-    rarity: c.rarity,
-    cluster: c.cluster,
-    pillar: c.pillar,
-    angle: c.angle,
-    eng: Math.round(c.totalScore),
-    com: Math.round(c.totalComments),
-    rec: formatRecency(c.mostRecentAt),
-    asked: c.memberCount,
-    sources: c.sources.length > 0 ? c.sources : ["Search"],
-    script: { hook: "", pts: [], cta: "" },
-  }));
+  return picked.map((c, i) => {
+    const sources = c.sources.length > 0 ? c.sources : ["Search"];
+    // Google autocomplete has no real score/comments — never present those
+    // as if they were measured engagement.
+    const hasStats = !(sources.length === 1 && sources[0] === "Search");
+    return {
+      id: idOffset + i,
+      q: c.question,
+      rarity: c.rarity,
+      cluster: c.cluster,
+      pillar: c.pillar,
+      angle: c.angle,
+      eng: Math.round(c.totalScore),
+      com: Math.round(c.totalComments),
+      rec: formatRecency(c.mostRecentAt),
+      asked: c.memberCount,
+      sources,
+      script: { hook: "", pts: [], cta: "" },
+      hasStats,
+    };
+  });
 }
 
 export { scoreCluster, formatRecency };

@@ -80,7 +80,11 @@ export const usePickyStore = create<PickyState>()(
         for (const c of cards) {
           lines.push(`## ${c.q}`);
           lines.push(`- Rarity: ${c.rarity} | Cluster: ${c.cluster} | Angle: ${c.angle} | Pillar: ${c.pillar}`);
-          lines.push(`- Engagement: ${c.eng} | Comments: ${c.com} | Asked ~${c.asked}x`);
+          lines.push(
+            c.hasStats
+              ? `- Engagement: ${c.eng} | Comments: ${c.com} | Asked ~${c.asked}x`
+              : `- Asked ~${c.asked}x (Search suggestion — no engagement data)`
+          );
           lines.push("");
           lines.push(`**Hook:** ${c.script.hook}`);
           lines.push("");
@@ -99,7 +103,9 @@ export const usePickyStore = create<PickyState>()(
         const esc = (s: string) => `"${s.replace(/"/g, '""')}"`;
         const header = ["question", "rarity", "cluster", "pillar", "angle", "engagements", "comments", "asked", "hook", "cta"].join(",");
         const rows = cards.map((c) =>
-          [c.q, c.rarity, c.cluster, c.pillar, c.angle, c.eng, c.com, c.asked, c.script.hook, c.script.cta].map((v) => esc(String(v))).join(",")
+          [c.q, c.rarity, c.cluster, c.pillar, c.angle, c.hasStats ? c.eng : "", c.hasStats ? c.com : "", c.asked, c.script.hook, c.script.cta]
+            .map((v) => esc(String(v)))
+            .join(",")
         );
         return [header, ...rows].join("\n");
       },

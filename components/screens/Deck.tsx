@@ -472,8 +472,12 @@ export default function Deck({
                 {card.q}
               </div>
               <div style={{ position: "relative", display: "flex", gap: 14, margin: "16px 0 12px", fontSize: 13, color: T.stat }}>
-                <span>▲ {card.eng}</span>
-                <span>💬 {card.com}</span>
+                {card.hasStats && (
+                  <>
+                    <span>▲ {card.eng}</span>
+                    <span>💬 {card.com}</span>
+                  </>
+                )}
                 <span>asked ~{card.asked}×</span>
               </div>
               <div style={{ position: "relative", display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>

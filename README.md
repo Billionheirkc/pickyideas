@@ -22,6 +22,8 @@ Open [http://localhost:3000](http://localhost:3000).
 | Var | Required | Effect if unset |
 |---|---|---|
 | `ANTHROPIC_API_KEY` | For real clustering + scripts | `/api/pull` skips clustering (each raw item becomes its own common-rarity card) and `/api/script` returns a generic templated script instead of a drafted one. |
+| `REDDIT_CLIENT_ID` / `REDDIT_CLIENT_SECRET` | Strongly recommended in production | Reddit source falls back to the anonymous `www.reddit.com/*.json` endpoint, which is frequently blocked (403 "Blocked") for datacenter IPs like Vercel's regardless of User-Agent. With these set (register a free "script" app at [reddit.com/prefs/apps](https://www.reddit.com/prefs/apps)), it authenticates against `oauth.reddit.com` instead — the reliable path. |
+| `REDDIT_USER_AGENT` | Recommended alongside the above | Reddit requires a descriptive, unique User-Agent per their API rules; a generic default is used otherwise. |
 | `YOUTUBE_API_KEY` | No | YouTube is silently skipped as a source. |
 
 ## How a drop is built
